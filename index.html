@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Detective: Integers Mission</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; }
+        .card { transition: all 0.3s ease; }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hidden-screen { display: none; }
+        .explanation-box { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="radio"]:checked + span { background-color: #1e3a8a; color: white; border-color: #1e3a8a; }
+        .gender-female input[type="radio"]:checked + span { background-color: #be185d; border-color: #be185d; }
+        .viz-box { background: #ffffff; border: 2px solid #e2e8f0; border-radius: 16px; height: 180px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+        .stat-card { background: white; padding: 15px; border-radius: 16px; border: 1px solid #e2e8f0; flex: 1; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- LANGUAGE TOGGLE -->
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleLanguage()" class="bg-white border-2 border-blue-900 px-4 py-2 rounded-full font-bold text-blue-900 hover:bg-blue-50 shadow-md flex items-center gap-2 transition-all">
+            <span id="lang-text">ID / EN</span>
+        </button>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 border-b-8 border-blue-900">
+        <h1 id="ui-title" class="text-3xl font-bold text-blue-900 mb-2 text-center">Mission: Integer Master</h1>
+        <p id="ui-welcome" class="text-gray-600 mb-8 text-center">Solve 20 mysteries to protect the city records!</p>
+        <div class="space-y-4 mb-8">
+            <div>
+                <label id="ui-label-name" class="block text-sm font-bold text-slate-700 mb-1">Detective Name</label>
+                <input type="text" id="input-name" placeholder="Enter your name..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-blue-900 transition-all outline-none">
+            </div>
+            <div>
+                <label id="ui-label-gender" class="block text-sm font-bold text-slate-700 mb-1">Gender</label>
+                <div class="flex gap-4">
+                    <label class="flex-1 cursor-pointer"><input type="radio" name="gender" value="Male" class="hidden" checked><span id="ui-male" class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 transition-all">Male</span></label>
+                    <label class="flex-1 cursor-pointer gender-female"><input type="radio" name="gender" value="Female" class="hidden"><span id="ui-female" class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 transition-all">Female</span></label>
+                </div>
+            </div>
+        </div>
+        <button onclick="startGame()" id="ui-btn-start" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors transform active:scale-95">Start Mission</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="max-w-3xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden hidden-screen">
+        <div class="bg-blue-900 p-6 text-white flex justify-between items-center">
+            <div><span id="player-greeting" class="text-xs font-bold uppercase tracking-widest text-blue-300">DETECTIVE</span><h2 id="question-category" class="text-xl font-bold">Category</h2></div>
+            <div class="text-right"><span class="block text-xs opacity-75 text-emerald-300" id="ui-progress-label">MISSION PROGRESS</span><span id="question-number" class="text-xl font-bold">1 / 20</span></div>
+        </div>
+        <div class="w-full h-2 bg-gray-200"><div id="progress" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div></div>
+        <div class="p-8">
+            <div id="viz-area" class="viz-box">
+                <!-- SVG Injected here -->
+            </div>
+            <div id="retry-alert" class="hidden mb-4 p-3 bg-orange-100 text-orange-700 rounded-xl text-center font-bold text-sm">⚠️ <span id="ui-retry-text">Incorrect! 1 more chance.</span></div>
+            <div class="mb-6">
+                <p id="question-text" class="text-xl text-slate-800 font-bold leading-tight"></p>
+            </div>
+            <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+            <div id="pembahasan-container" class="hidden mb-6">
+                <div id="feedback-pill" class="inline-block px-4 py-1 rounded-full text-sm font-bold mb-2"></div>
+                <div class="explanation-box bg-slate-50 border-l-4 border-blue-500 p-4 rounded-r-xl">
+                    <h4 id="ui-analysis-label" class="font-bold text-blue-900 mb-1">🔍 Analysis:</h4>
+                    <p id="explanation-text" class="text-slate-600 text-sm leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex justify-between items-center border-t pt-6">
+                <button id="prev-btn" onclick="goToPrev()" class="nav-btn px-6 py-2 rounded-xl border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-all">Back</button>
+                <button id="next-btn" onclick="goToNext()" class="nav-btn px-6 py-2 rounded-xl bg-blue-900 text-white font-bold hover:bg-blue-800 transition-all">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="result-screen" class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl p-10 text-center hidden-screen">
+        <h2 id="ui-result-title" class="text-3xl font-bold text-blue-900 mb-6">Mission Report</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="stat-card border-emerald-200 bg-emerald-50">
+                <span id="ui-res-once" class="block text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">1st Try Correct</span>
+                <span id="res-val-once" class="text-4xl font-black text-emerald-800">0</span>
+            </div>
+            <div class="stat-card border-blue-200 bg-blue-50">
+                <span id="ui-res-twice" class="block text-xs font-bold text-blue-700 uppercase tracking-wider mb-2">2nd Try Correct</span>
+                <span id="res-val-twice" class="text-4xl font-black text-blue-800">0</span>
+            </div>
+            <div class="stat-card border-red-200 bg-red-50">
+                <span id="ui-res-wrong" class="block text-xs font-bold text-red-700 uppercase tracking-wider mb-2">Total Wrong</span>
+                <span id="res-val-wrong" class="text-4xl font-black text-red-800">0</span>
+            </div>
+        </div>
+
+        <div class="bg-blue-50 rounded-2xl p-6 mb-8 flex justify-around items-center">
+            <div class="text-center">
+                <span id="ui-score-label" class="block text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">SCORE</span>
+                <div class="flex items-baseline justify-center gap-1">
+                    <span id="final-score" class="text-4xl font-black text-blue-900">0</span>
+                    <span class="text-lg font-bold text-blue-400">/</span>
+                    <span class="text-lg font-bold text-blue-400">2000</span>
+                </div>
+            </div>
+            <div class="h-12 w-px bg-blue-200"></div>
+            <div class="text-center">
+                <span id="ui-accuracy-label" class="block text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">ACCURACY</span>
+                <span id="final-accuracy" class="text-4xl font-black text-blue-900">0%</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-100 rounded-2xl p-4 mb-8">
+            <p class="text-slate-600 font-semibold" id="final-message">Well done!</p>
+        </div>
+
+        <button onclick="location.reload()" id="ui-btn-restart" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors">Restart Mission</button>
+    </div>
+
+    <script>
+        let playerName = "";
+        let currentLang = 'en';
+        let attemptsCount = 0;
+        let userAnswers = [];
+        let currentQuestion = 0;
+        let wrongChoices = [];
+
+        // BASE QUESTIONS DATA ( Ghivan_1.pdf )
+        const rawQuestions = [
+            { cat: {en:"Ordering", id:"Urutan"}, 
+              text: {en:"Order from Smallest to Greatest: -12, 7, -3, 0, -15, 2", id:"Urutkan bilangan dari yang terkecil ke terbesar: -12, 7, -3, 0, -15, 2"}, 
+              opts: ["-15, -12, -3, 0, 2, 7", "-12, -15, -3, 0, 2, 7", "7, 2, 0, -3, -12, -15"], 
+              correct: "-15, -12, -3, 0, 2, 7", 
+              viz: `<svg viewBox="0 0 200 60"><line x1="20" y1="30" x2="180" y2="30" stroke="#1e3a8a" stroke-width="2"/><circle cx="20" cy="30" r="4" fill="#ef4444"/><text x="20" y="50" font-size="12" text-anchor="middle" font-weight="bold" fill="#1e3a8a">-15</text><circle cx="180" cy="30" r="4" fill="#10b981"/><text x="180" y="50" font-size="12" text-anchor="middle" font-weight="bold" fill="#1e3a8a">7</text></svg>`,
+              step: {en:"Negative numbers with larger absolute values are smaller.", id:"Semakin besar angka negatif, nilainya semakin kecil."} },
+            
+            { cat: {en:"Comparison", id:"Perbandingan"}, 
+              text: {en:"Compare: a) -25 ... -40 and b) -5 ... 2", id:"Bandingkan dua bilangan: a) -25 ... -40 dan b) -5 ... 2"}, 
+              opts: ["a) > and b) <", "a) < and b) >", "a) > and b) >"], 
+              correct: "a) > and b) <", 
+              viz: `<svg viewBox="0 0 200 80"><text x="100" y="45" font-size="36" text-anchor="middle" font-weight="bold" fill="#1e3a8a">-25 <tspan fill="#ef4444">?</tspan> -40</text></svg>`,
+              step: {en:"-25 is closer to zero than -40. Negative is always less than positive.", id:"-25 lebih dekat ke nol dibanding -40. Bilangan negatif selalu lebih kecil dari positif."} },
+
+            { cat: {en:"Operation", id:"Operasi"}, 
+              text: {en:"-18 + (-12) - (-10) = ?", id:"Tentukan hasil: -18 + (-12) - (-10) = ?"}, 
+              opts: ["-20", "-40", "0", "-16"], 
+              correct: "-20", 
+              step: {en:"-18 - 12 + 10 = -30 + 10 = -20.", id:"-18 - 12 + 10 = -30 + 10 = -20."} },
+
+            { cat: {en:"Pattern", id:"Pola"}, 
+              text: {en:"Complete the pattern: -20, -14, -8, ..., ..., 10", id:"Lengkapi pola pada garis bilangan: -20, -14, -8, ..., ..., 10"}, 
+              opts: ["-2, 4", "-2, 3", "0, 5"], 
+              correct: "-2, 4", 
+              viz: `<svg viewBox="0 0 200 60"><text x="100" y="45" font-size="24" text-anchor="middle" fill="#1e3a8a">-20, -14, -8, <tspan fill="#ef4444">?</tspan>, <tspan fill="#ef4444">?</tspan>, 10</text></svg>`,
+              step: {en:"The pattern adds 6 at each step.", id:"Pola ditambah 6 setiap langkah."} },
+
+            { cat: {en:"Temperature", id:"Suhu"}, 
+              text: {en:"Temp is 5°C and drops by 12°C. What is the current temperature?", id:"Suhu 5°C diturunkan sebesar 12°C. Berapakah suhu sekarang?"}, 
+              opts: ["-7°C", "7°C", "-17°C"], 
+              correct: "-7°C", 
+              step: {en:"5 - 12 = -7.", id:"5 - 12 = -7."} },
+
+            { cat: {en:"Absolute", id:"Mutlak"}, 
+              text: {en:"Calculate: |-15 + 8|", id:"Tentukan nilai mutlak dari hasil operasi: |-15 + 8|"}, 
+              opts: ["7", "-7", "23"], 
+              correct: "7", 
+              step: {en:"|-7| = 7. Absolute value is always positive.", id:"|-7| = 7. Nilai mutlak selalu positif."} },
+
+            { cat: {en:"Multiplication", id:"Perkalian"}, 
+              text: {en:"(-4) × (-3) × (-2) = ?", id:"Berapakah hasil dari (-4) × (-3) × (-2)?"}, 
+              opts: ["-24", "24", "-12"], 
+              correct: "-24", 
+              step: {en:"12 × -2 = -24.", id:"12 × -2 = -24."} },
+
+            { cat: {en:"Mixed Operation", id:"Operasi Campuran"}, 
+              text: {en:"24 + (-3) + 5 - (-2) = ?", id:"Hitung hasil dari: 24 + (-3) + 5 - (-2)?"}, 
+              opts: ["28", "24", "18"], 
+              correct: "28", 
+              step: {en:"24 - 3 + 5 + 2 = 28.", id:"24 - 3 + 5 + 2 = 28."} },
+
+            { cat: {en:"Parentheses", id:"Tanda Kurung"}, 
+              text: {en:"{(-10) + 4} × {12 + (-2)} = ?", id:"Selesaikan: {(-10) + 4} × {12 + (-2)}?"}, 
+              opts: ["-60", "60", "-36"], 
+              correct: "-60", 
+              step: {en:"(-6) × (10) = -60.", id:"(-6) × (10) = -60."} },
+
+            { cat: {en:"Submarine", id:"Kapal Selam"}, 
+              text: {en:"Submarine at -120m, rises 45m, then sinks 30m. Final position?", id:"Kapal selam di -120m, naik 45m, lalu turun lagi 30m. Posisi akhir?"}, 
+              opts: ["-105m", "-135m", "-75m"], 
+              correct: "-105m", 
+              viz: `<svg viewBox="0 0 200 80"><path d="M 0 30 Q 50 20 100 30 T 200 30" fill="none" stroke="#3b82f6" stroke-width="3"/><circle cx="100" cy="60" r="6" fill="#1e3a8a"/></svg>`,
+              step: {en:"-120 + 45 - 30 = -105.", id:"-120 + 45 - 30 = -105."} },
+
+            { cat: {en:"Profit/Loss", id:"Untung/Rugi"}, 
+              text: {en:"Loss of 25,000 then profit of 60,000. Total balance?", id:"Rugi 25.000 lalu untung 60.000. Total saldo keuangan?"}, 
+              opts: ["35,000", "-35,000", "85,000"], 
+              correct: "35,000", 
+              step: {en:"-25,000 + 60,000 = 35,000.", id:"-25,000 + 60,000 = 35,000."} },
+
+            { cat: {en:"Distributive", id:"Distributif"}, 
+              text: {en:"Use distributive property: -8 × (10 + 5) = ?", id:"Gunakan sifat distributif untuk menghitung: -8 × (10 + 5)?"}, 
+              opts: ["-120", "120", "-80"], 
+              correct: "-120", 
+              step: {en:"(-8 × 10) + (-8 × 5) = -80 - 40 = -120.", id:"(-8 × 10) + (-8 × 5) = -80 - 40 = -120."} },
+
+            { cat: {en:"Kabataru", id:"Kabataru"}, 
+              text: {en:"(-25 × 3) + (10 ÷ 2) = ?", id:"Hasil dari (-25 × 3) + (10 ÷ 2) adalah..."}, 
+              opts: ["-70", "70", "-80"], 
+              correct: "-70", 
+              step: {en:"-75 + 5 = -70.", id:"-75 + 5 = -70."} },
+
+            { cat: {en:"Mountain", id:"Gunung Suhu"}, 
+              text: {en:"Temp at 05:00 is -6°C. Rises 2°C/hr until 10:00. Temp at 10:00?", id:"Suhu 05:00 adalah -6°C. Naik 2°C/jam sampai 10:00. Berapa suhu sekarang?"}, 
+              opts: ["4°C", "6°C", "2°C"], 
+              correct: "4°C", 
+              step: {en:"-6 + (5 × 2) = 4.", id:"-6 + (5 × 2) = 4."} },
+
+            { cat: {en:"Competition", id:"Kompetisi"}, 
+              text: {en:"30 Correct (+4), 6 Wrong (-2), 4 Empty (-1). Total score?", id:"30 Benar (+4), 6 Salah (-2), 4 Kosong (-1). Total skor?"}, 
+              opts: ["104", "108", "120"], 
+              correct: "104", 
+              step: {en:"(30x4) + (6x-2) + (4x-1) = 120 - 12 - 4 = 104.", id:"(30x4) + (6x-2) + (4x-1) = 120 - 12 - 4 = 104."} },
+
+            { cat: {en:"Variable", id:"Variabel"}, 
+              text: {en:"Find n: n + (-15) + 3 = -10", id:"Tentukan nilai n: n + (-15) + 3 = -10"}, 
+              opts: ["2", "-2", "8"], 
+              correct: "2", 
+              step: {en:"n - 12 = -10 -> n = 2.", id:"n - 12 = -10 -> n = 2."} },
+
+            { cat: {en:"Logic", id:"Logika"}, 
+              text: {en:"Negative Even × Negative Odd = ?", id:"Negatif Genap × Negatif Ganjil = ?"}, 
+              opts: ["Positive Even", "Positive Odd", "Negative Even"], 
+              correct: "Positive Even", 
+              step: {en:"Negative × Negative = Positive. Even × Odd = Even.", id:"Negatif × Negatif = Positif. Genap × Ganjil = Genap."} },
+
+            { cat: {en:"Distance", id:"Jarak"}, 
+              text: {en:"Bird at +25m, Fish at -7m. Vertical distance?", id:"Burung di +25m, Ikan di -7m. Jarak vertikal antara keduanya?"}, 
+              opts: ["32m", "18m", "25m"], 
+              correct: "32m", 
+              viz: `<svg viewBox="0 0 200 80"><line x1="100" y1="10" x2="100" y2="70" stroke="#1e3a8a" stroke-dasharray="4"/><text x="115" y="20" font-size="14" font-weight="bold" fill="#1e3a8a">+25m</text><text x="115" y="75" font-size="14" font-weight="bold" fill="#ef4444">-7m</text></svg>`,
+              step: {en:"25 - (-7) = 25 + 7 = 32.", id:"25 - (-7) = 25 + 7 = 32."} },
+
+            { cat: {en:"Associative", id:"Asosiatif"}, 
+              text: {en:"Is (10 - 5) - 2 same as 10 - (5 - 2)?", id:"Apakah (10 - 5) - 2 sama dengan 10 - (5 - 2)?"}, 
+              opts: ["No", "Yes"], 
+              correct: "No", 
+              step: {en:"3 is not 7. Subtraction is not associative.", id:"3 tidak sama dengan 7. Pengurangan tidak asosiatif."} },
+
+            { cat: {en:"Laboratory", id:"Laboratorium"}, 
+              text: {en:"Start 20°C. Drops 4°C every 15 mins. Temp after 2 hours?", id:"Suhu awal 20°C. Turun 4°C tiap 15 mnt. Berapa suhu setelah 2 jam?"}, 
+              opts: ["-12°C", "8°C", "-8°C"], 
+              correct: "-12°C", 
+              step: {en:"20 - (8 × 4) = -12.", id:"20 - (8 × 4) = -12."} }
+        ];
+
+        // SHUFFLE LOGIC
+        function shuffleQuestions() {
+            return rawQuestions.map(q => {
+                let shuffled = [...q.opts].sort(() => Math.random() - 0.5);
+                return { ...q, opts: shuffled };
+            });
+        }
+
+        let questionsData = shuffleQuestions();
+
+        const uiStrings = {
+            en: { title: "Mission: Integer Master", welcome: "Solve 20 mysteries to protect the city records!", labelName: "Detective Name", labelGender: "Gender", male: "Male", female: "Female", btnStart: "Start Mission", greeting: "DETECTIVE", retry: "Incorrect! 1 more chance.", analysis: "🔍 Analysis:", back: "Back", next: "Next", finish: "Finish", resultTitle: "Mission Complete!", btnRestart: "Restart Mission", resOnce: "1st Try Correct", resTwice: "2nd Try Correct", resWrong: "Total Wrong", scoreLabel: "SCORE", accuracyLabel: "ACCURACY", finalMsg: "Incredible, {name}! You are an Integer Master.", progress: "MISSION PROGRESS" },
+            id: { title: "Misi: Master Bilangan Bulat", welcome: "Pecahkan 20 misteri untuk amankan catatan kota!", labelName: "Nama Detektif", labelGender: "Gender", male: "Laki-laki", female: "Perempuan", btnStart: "Mulai Misi", greeting: "DETEKTIF", retry: "Salah! 1 kesempatan lagi.", analysis: "🔍 Analisis:", back: "Kembali", next: "Lanjut", finish: "Selesai", resultTitle: "Misi Selesai!", btnRestart: "Ulangi Misi", resOnce: "Benar Sekali Coba", resTwice: "Benar Dua Kali Coba", resWrong: "Total Salah", scoreLabel: "SKOR", accuracyLabel: "AKURASI", finalMsg: "Luar biasa, {name}! Kamu adalah Master Bilangan Bulat.", progress: "PROGRES MISI" }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'id' : 'en';
+            updateUI();
+            if (document.getElementById('game-screen').offsetParent !== null) renderQuestion();
+        }
+
+        function updateUI() {
+            const s = uiStrings[currentLang];
+            document.getElementById('ui-title').innerText = s.title;
+            document.getElementById('ui-welcome').innerText = s.welcome;
+            document.getElementById('ui-label-name').innerText = s.labelName;
+            document.getElementById('ui-label-gender').innerText = s.labelGender;
+            document.getElementById('ui-male').innerText = s.male;
+            document.getElementById('ui-female').innerText = s.female;
+            document.getElementById('ui-btn-start').innerText = s.btnStart;
+            document.getElementById('ui-retry-text').innerText = s.retry;
+            document.getElementById('ui-analysis-label').innerText = s.analysis;
+            document.getElementById('ui-result-title').innerText = s.resultTitle;
+            document.getElementById('ui-btn-restart').innerText = s.btnRestart;
+            document.getElementById('ui-progress-label').innerText = s.progress;
+            document.getElementById('prev-btn').innerText = s.back;
+            document.getElementById('ui-score-label').innerText = s.scoreLabel;
+            document.getElementById('ui-accuracy-label').innerText = s.accuracyLabel;
+            
+            if (document.getElementById('ui-res-once')) document.getElementById('ui-res-once').innerText = s.resOnce;
+            if (document.getElementById('ui-res-twice')) document.getElementById('ui-res-twice').innerText = s.resTwice;
+            if (document.getElementById('ui-res-wrong')) document.getElementById('ui-res-wrong').innerText = s.resWrong;
+
+            if (playerName) document.getElementById('player-greeting').innerText = `${s.greeting} ${playerName.toUpperCase()}`;
+        }
+
+        function startGame() {
+            playerName = document.getElementById('input-name').value.trim() || "Detective";
+            document.getElementById('start-screen').classList.add('hidden-screen');
+            document.getElementById('game-screen').classList.remove('hidden-screen');
+            updateUI();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questionsData[currentQuestion];
+            const s = uiStrings[currentLang];
+            document.getElementById('question-category').innerText = q.cat[currentLang];
+            document.getElementById('question-text').innerText = currentLang === 'id' ? q.text.id : q.text.en;
+            document.getElementById('question-number').innerText = `${currentQuestion + 1} / 20`;
+            document.getElementById('viz-area').innerHTML = q.viz || '<span class="text-slate-300 font-bold">LOGIC INVESTIGATION</span>';
+            
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            const ansState = userAnswers[currentQuestion];
+
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "card bg-white border-2 border-slate-200 p-6 rounded-xl text-center font-bold text-xl transition-all hover:border-blue-500 hover:bg-blue-50";
+                if (ansState !== undefined) {
+                    btn.disabled = true;
+                    if (opt === q.correct) btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+                    else if (idx === ansState.choiceIndex && !ansState.correct) btn.classList.add('bg-red-50', 'border-red-500', 'text-red-700');
+                } else {
+                    if (wrongChoices.includes(idx)) { btn.disabled = true; btn.classList.add('bg-red-50', 'opacity-60'); }
+                    else { btn.onclick = () => checkAnswer(idx, opt); }
+                }
+                btn.innerText = opt;
+                optionsGrid.appendChild(btn);
+            });
+
+            const container = document.getElementById('pembahasan-container');
+            const alertBox = document.getElementById('retry-alert');
+            if (ansState) {
+                container.classList.remove('hidden');
+                alertBox.classList.add('hidden');
+                const pill = document.getElementById('feedback-pill');
+                pill.innerText = ansState.correct ? (currentLang === 'en' ? "CORRECT!" : "BERHASIL!") : (currentLang === 'en' ? "INACCURATE" : "KURANG AKURAT");
+                pill.className = `inline-block px-4 py-1 rounded-full text-xs font-bold mb-2 ${ansState.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`;
+                document.getElementById('explanation-text').innerText = q.step[currentLang];
+            } else {
+                container.classList.add('hidden');
+                attemptsCount === 1 ? alertBox.classList.remove('hidden') : alertBox.classList.add('hidden');
+            }
+            document.getElementById('prev-btn').disabled = currentQuestion === 0;
+            document.getElementById('next-btn').innerText = currentQuestion === questionsData.length - 1 ? s.finish : s.next;
+            document.getElementById('progress').style.width = ((currentQuestion + 1) / questionsData.length * 100) + '%';
+        }
+
+        function checkAnswer(idx, optValue) {
+            const q = questionsData[currentQuestion];
+            if (optValue === q.correct) {
+                userAnswers[currentQuestion] = { choiceIndex: idx, correct: true, attempts: attemptsCount + 1 };
+                attemptsCount = 0; wrongChoices = []; renderQuestion();
+            } else {
+                if (attemptsCount === 0) { attemptsCount++; wrongChoices.push(idx); renderQuestion(); }
+                else { userAnswers[currentQuestion] = { choiceIndex: idx, correct: false, attempts: 2 }; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            }
+        }
+
+        function goToNext() {
+            if (userAnswers[currentQuestion] === undefined) return;
+            if (currentQuestion < questionsData.length - 1) { currentQuestion++; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            else showResult();
+        }
+
+        function goToPrev() { if (currentQuestion > 0) { currentQuestion--; attemptsCount = 0; wrongChoices = []; renderQuestion(); } }
+
+        function showResult() {
+            document.getElementById('game-screen').classList.add('hidden-screen');
+            document.getElementById('result-screen').classList.remove('hidden-screen');
+            
+            let countOnce = 0;
+            let countTwice = 0;
+            let countWrong = 0;
+
+            userAnswers.forEach(a => { 
+                if (a) {
+                    if (a.correct && a.attempts === 1) countOnce++;
+                    else if (a.correct && a.attempts === 2) countTwice++;
+                    else if (!a.correct) countWrong++;
+                }
+            });
+
+            document.getElementById('res-val-once').innerText = countOnce;
+            document.getElementById('res-val-twice').innerText = countTwice;
+            document.getElementById('res-val-wrong').innerText = countWrong;
+            
+            const totalScore = (countOnce * 100) + (countTwice * 50);
+            document.getElementById('final-score').innerText = totalScore;
+            document.getElementById('final-accuracy').innerText = Math.round(((countOnce + countTwice) / questionsData.length) * 100) + '%';
+            document.getElementById('final-message').innerText = uiStrings[currentLang].finalMsg.replace("{name}", playerName);
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
